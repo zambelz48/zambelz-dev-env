@@ -1,4 +1,4 @@
-min_version = "2026.11.14"
+min_version = "2026.12.4"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node", "python", "ruby", "java", "go"]
@@ -16,18 +16,18 @@ java = ["temurin-25.0.5.1+2.0.LTS", "temurin-17.0.21.1+2", "temurin-11.0.33+10"]
 rust = "1.100.0"
 dotnet = "10.0.404"
 dart = "3.14.1"
-flutter = { version = "3.50.1", os = ["macos", "linux/x64"] }
+flutter = { version = "3.50.2", os = ["macos", "linux/x64"] }
 
 neovim = "0.12.6"
 fzf = "0.75.0"
 fd = "10.5.2"
 ripgrep = "15.2.0"
 marksman = "2026-02-08"
-glow = "3.0.0"
+glow = "3.1.0"
 tree-sitter = "0.27.2"
-gh = "2.105.0"
-uv = "0.13.9"
-pnpm = "12.23.0"
+gh = "2.106.1"
+uv = "0.13.13"
+pnpm = "12.27.0"
 osv-scanner = "2.7.1"
 shellcheck = "0.11.0"
 cmake = "4.5.1"
@@ -35,9 +35,9 @@ cmake = "4.5.1"
 "github:cantino/mcfly" = { version = "0.9.4", os = ["linux"] }
 
 lua-language-server = "3.19.2"
-rust-analyzer = "2026-11-23"
+rust-analyzer = "2026-11-30"
 terraform-ls = "0.39.1"
-biome = "2.6.8"
+biome = "2.6.10"
 "go:golang.org/x/tools/gopls" = "0.24.0"
 "go:github.com/go-delve/delve/cmd/dlv" = "1.27.2"
 "gem:solargraph" = "0.61.0"
@@ -82,13 +82,13 @@ version = "3.5.1"
 asset_pattern = "Hack.tar.xz"
 
 [tools."http:kotlin-lsp"]
-version = "271.2085.0"
+version = "271.3588.0"
 
 [tools."http:kotlin-lsp".platforms]
-macos-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0-aarch64.sit", checksum = "sha256:2d22388f58be6f4dfa7a8f18c1e231871164dcacc16e407559029d7232816b4a", format = "zip" }
-macos-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0.sit", checksum = "sha256:68457ab1825331e3eac85191b7c32737cbd8993867f5a9c50dfe012c5509e8f7", format = "zip" }
-linux-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0.tar.gz", checksum = "sha256:e398e799027f41749ea33faa57470307d13d40f910961858c7e30adbd778ae08" }
-linux-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0-aarch64.tar.gz", checksum = "sha256:877aee612a17dab48144466282a6414ec58ab428a10b97c7e13edd9b6b3dc96e" }
+macos-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0-aarch64.sit", checksum = "sha256:db72f02b4a70936133d66ffbe7540bbed1da3740ab4822dc6684edd04e51b296", format = "zip" }
+macos-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0.sit", checksum = "sha256:75685e727b7bb0adcc9d17d9a955d108e4bf6e6c19a6ec838d97315da50cb85a", format = "zip" }
+linux-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0.tar.gz", checksum = "sha256:0232cf959ff59e138c7ce2e8665018ca4622cad1088d63aa727e5b4f6ce73717" }
+linux-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0-aarch64.tar.gz", checksum = "sha256:a31835754904fb6286a974bb415edbde971a19fb81646fd431601f57cf33ff52" }
 
 [tools."http:jdtls"]
 version = "1.63.0"
