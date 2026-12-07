@@ -82,13 +82,13 @@ version = "3.5.1"
 asset_pattern = "Hack.tar.xz"
 
 [tools."http:kotlin-lsp"]
-version = "271.2085.0"
+version = "271.3588.0"
 
 [tools."http:kotlin-lsp".platforms]
-macos-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0-aarch64.sit", checksum = "sha256:2d22388f58be6f4dfa7a8f18c1e231871164dcacc16e407559029d7232816b4a", format = "zip" }
-macos-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0.sit", checksum = "sha256:68457ab1825331e3eac85191b7c32737cbd8993867f5a9c50dfe012c5509e8f7", format = "zip" }
-linux-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0.tar.gz", checksum = "sha256:e398e799027f41749ea33faa57470307d13d40f910961858c7e30adbd778ae08" }
-linux-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.2085.0/kotlin-server-271.2085.0-aarch64.tar.gz", checksum = "sha256:877aee612a17dab48144466282a6414ec58ab428a10b97c7e13edd9b6b3dc96e" }
+macos-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0-aarch64.sit", checksum = "sha256:db72f02b4a70936133d66ffbe7540bbed1da3740ab4822dc6684edd04e51b296", format = "zip" }
+macos-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0.sit", checksum = "sha256:75685e727b7bb0adcc9d17d9a955d108e4bf6e6c19a6ec838d97315da50cb85a", format = "zip" }
+linux-x64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0.tar.gz", checksum = "sha256:0232cf959ff59e138c7ce2e8665018ca4622cad1088d63aa727e5b4f6ce73717" }
+linux-arm64 = { url = "https://download.jetbrains.com/language-server/kotlin-server/271.3588.0/kotlin-server-271.3588.0-aarch64.tar.gz", checksum = "sha256:a31835754904fb6286a974bb415edbde971a19fb81646fd431601f57cf33ff52" }
 
 [tools."http:jdtls"]
 version = "1.63.0"
