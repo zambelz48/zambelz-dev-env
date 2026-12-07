@@ -186,7 +186,7 @@ EOF
 }
 
 @test "doctor compares mise versions numerically, not as text" {
-  fake_mise "2026.11.100" "" 0 0
+  fake_mise "10000.0.0" "" 0 0
   zzd_module_run mise apply
   run zzd_module_run mise doctor
   [ "$status" -eq 0 ]

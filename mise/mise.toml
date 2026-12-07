@@ -1,4 +1,4 @@
-min_version = "2026.11.14"
+min_version = "2026.12.4"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node", "python", "ruby", "java", "go"]
@@ -16,18 +16,18 @@ java = ["temurin-25.0.5.1+2.0.LTS", "temurin-17.0.21.1+2", "temurin-11.0.33+10"]
 rust = "1.100.0"
 dotnet = "10.0.404"
 dart = "3.14.1"
-flutter = { version = "3.50.1", os = ["macos", "linux/x64"] }
+flutter = { version = "3.50.2", os = ["macos", "linux/x64"] }
 
 neovim = "0.12.6"
 fzf = "0.75.0"
 fd = "10.5.2"
 ripgrep = "15.2.0"
 marksman = "2026-02-08"
-glow = "3.0.0"
+glow = "3.1.0"
 tree-sitter = "0.27.2"
-gh = "2.105.0"
-uv = "0.13.9"
-pnpm = "12.23.0"
+gh = "2.106.1"
+uv = "0.13.13"
+pnpm = "12.27.0"
 osv-scanner = "2.7.1"
 shellcheck = "0.11.0"
 cmake = "4.5.1"
@@ -35,9 +35,9 @@ cmake = "4.5.1"
 "github:cantino/mcfly" = { version = "0.9.4", os = ["linux"] }
 
 lua-language-server = "3.19.2"
-rust-analyzer = "2026-11-23"
+rust-analyzer = "2026-11-30"
 terraform-ls = "0.39.1"
-biome = "2.6.8"
+biome = "2.6.10"
 "go:golang.org/x/tools/gopls" = "0.24.0"
 "go:github.com/go-delve/delve/cmd/dlv" = "1.27.2"
 "gem:solargraph" = "0.61.0"
