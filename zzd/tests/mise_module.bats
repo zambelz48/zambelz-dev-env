@@ -275,14 +275,14 @@ EOF
   zzd_stub_script mise <<EOF
 case "\$*" in
 $(zzd_mise_which_branch)
-  "latest node@24") echo 24.23.0 ;;
+  "latest node@24") echo 24.10000.0 ;;
   latest*) exit 1 ;;
   *) exit 0 ;;
 esac
 EOF
   run zzd_module_run mise update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"INFO: node 24.22.3 -> 24.23.0 (mise)"* ]] || false
+  [[ "$output" == *"INFO: node 24."*" -> 24.10000.0 (mise)"* ]] || false
 }
 
 @test "update reports unchecked http tools as counted warnings with a fix" {

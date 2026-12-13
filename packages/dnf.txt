@@ -6,6 +6,7 @@ xz
 unzip
 # cmp, which zzd uses to compare installed fonts; absent from minimal images.
 diffutils
+procps-ng	ps
 gcc
 make
 patch

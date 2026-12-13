@@ -89,8 +89,7 @@ case "\$*" in
   "sync --locked")
     [ "$1" -eq 0 ] || exit $1
     mkdir -p .venv/bin
-    printf '#!/bin/sh\n' >.venv/bin/python
-    chmod +x .venv/bin/python
+    ln -sfn "\$UV_PYTHON" .venv/bin/python
     while IFS=\$'\t' read -r cmd kind; do
       if [ "\$kind" = python ]; then
         printf '#!/bin/sh\necho "\$PATH"\n' >".venv/bin/\$cmd"
@@ -150,6 +149,22 @@ all_commands() {
   run "$BIN/bash-language-server"
   [ "$status" -eq 0 ]
   [ "${output%%:*}" = "$BATS_TEST_TMPDIR/stubs" ]
+}
+
+@test "python tools built with another python are reported, then reinstalled" {
+  zzd_module_run tools apply
+  ln -sfn /bin/sh "$ZZD_ROOT/tools/python/.venv/bin/python"
+
+  run zzd_module_run tools doctor
+  zzd_contains "$output" "ERROR: python tools are not installed from" \
+    "fix: zzd apply tools"
+
+  run zzd_module_run tools apply
+  [ "$status" -eq 0 ]
+  zzd_contains "$output" "CHANGED: installed python tools from uv.lock"
+
+  run zzd_module_run tools doctor
+  zzd_contains "$output" "OK: python tools installed from uv.lock"
 }
 
 @test "python commands run with their venv first on PATH" {

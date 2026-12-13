@@ -121,6 +121,35 @@ esac
 EOF
 }
 
+zzd_tmux_setup() {
+  TMUX_TMPDIR="$(mktemp -d /tmp/zzd-tmux.XXXXXX)"
+  export TMUX_TMPDIR
+  unset TMUX TMUX_PANE
+}
+
+zzd_tmux_teardown() {
+  tmux kill-server 2>/dev/null || true
+  rm -rf "$TMUX_TMPDIR"
+}
+
+zzd_wait_for() {
+  local expected="$1" actual n
+  shift
+
+  for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    actual="$("$@")"
+
+    if [ "$actual" = "$expected" ]; then
+      return 0
+    fi
+
+    sleep 0.3
+  done
+
+  printf 'after %s tries: %s\n' "$n" "$actual"
+  return 1
+}
+
 zzd_calls() {
   local calls="$BATS_TEST_TMPDIR/calls/$1"
   if [ -f "$calls" ]; then

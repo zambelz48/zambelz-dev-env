@@ -15,7 +15,7 @@ ZZD_ROOT="$(cd "$(dirname "$self")/../.." && pwd -P)"
 export ZZD_ROOT
 
 for lib in log paths os exec version misebin links fonts modules doctor \
-  audit upgrade; do
+  audit upgrade clean copilot; do
   # shellcheck source=/dev/null
   . "$ZZD_ROOT/zzd/lib/$lib.sh"
 done
@@ -44,13 +44,25 @@ usage: zzd <command> [args]
   use <tool> <version>            make a version the global default
   lint                            run the shell, zsh and Lua linters
   check-pins                      fail on floating or unlocked pins
-  audit [--declared|--installed|--all] [--json]
+  audit [--declared|--installed|--all] [--json] [--gate]
                                   audit every pinned and installed component
                                   for known vulnerabilities (default --all)
+  clean [--list] [--dry-run] [--aggressive]
+                                  free disk space: unused tool versions,
+                                  caches and old temporary files
+  copilot [enable|disable]        show or change Copilot in Neovim
   help                            show this help
 
   zzd <module>                  same as: zzd apply <module>
-  zzd neovim check-updates      interactive neovim plugin pin updates
+  zzd neovim check-updates [filter...]
+                                interactive neovim plugin pin updates
+  zzd tmux <clear|reload-shell|quit-nvim|backup|restore>
+                                act on the windows of every tmux session
+  zzd tmux new-session <branch> [--from <branch>]
+                                create a git worktree and its tmux session
+  zzd tmux kill-session <branch> [--delete-branch] [--force]
+                                remove that worktree and session
+  zzd tmux config --worktree    edit the settings of those two commands
 EOF
 }
 
@@ -103,7 +115,7 @@ fi
 
 # Reporting commands must never install; mise's documented per-process switch.
 case "$command" in
-  doctor | update | check-pins | audit)
+  doctor | update | check-pins | audit | clean)
     MISE_AUTO_INSTALL=0
     export MISE_AUTO_INSTALL
     ;;
@@ -164,13 +176,32 @@ case "$command" in
     need_mise
     zzd_use "$@"
     ;;
+  clean)
+    zzd_clean "$@" || exit
+    zzd_summary
+    ;;
+  copilot)
+    zzd_copilot "$@"
+    ;;
   *)
-    if [ "$command" = "neovim" ] && [ "${1:-}" = "check-updates" ]; then
-      shift
-      need_mise
-      remove_owned_log
-      exec bash "$ZZD_ROOT/neovim/scripts/apply_plugin_updates.sh" "$@"
-    fi
+    case "$command:${1:-}" in
+      neovim:check-updates)
+        shift
+        need_mise
+        remove_owned_log
+        exec bash "$ZZD_ROOT/neovim/scripts/apply_plugin_updates.sh" "$@"
+        ;;
+      tmux:new-session | tmux:kill-session | tmux:config)
+        remove_owned_log
+        exec bash "$ZZD_ROOT/tmux/scripts/worktree.sh" "$@"
+        ;;
+      tmux:?*)
+        remove_owned_log
+        exec bash "$ZZD_ROOT/tmux/scripts/sessions.sh" "$@"
+        ;;
+      *) ;;
+    esac
+
     if zzd_module_known "$command" 2>/dev/null; then
       run_phase apply "$command"
     else

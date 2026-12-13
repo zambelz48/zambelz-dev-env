@@ -1,4 +1,5 @@
 import ast
+import datetime
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -287,12 +288,20 @@ def _contains(repo: str, commit: str, version: str) -> bool | None:
     return None
 
 
+def _commit_date(repo: str, commit: str) -> str:
+    return ghapi.json_get(f"repos/{repo}/commits/{commit}")["commit"]["committer"]["date"]
+
+
+def commit_timestamp(repo: str, commit: str) -> int:
+    return int(datetime.datetime.fromisoformat(_commit_date(repo, commit)).timestamp())
+
+
 def _contains_by_date(repo: str, commit: str, day: str) -> bool | None:
     try:
         details = ghapi.json_get(f"repos/{repo}")
         branch = details["default_branch"]
         on_branch = ghapi.json_get(f"repos/{repo}/compare/{commit}...{branch}").get("status") in CONTAINED
-        committed = ghapi.json_get(f"repos/{repo}/commits/{commit}")["commit"]["committer"]["date"][:10]
+        committed = _commit_date(repo, commit)[:10]
     except (ghapi.GitHubError, KeyError, TypeError):
         return None
 

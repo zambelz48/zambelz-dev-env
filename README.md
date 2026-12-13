@@ -16,7 +16,17 @@ the machine, reports and applies updates, and scans for vulnerabilities.
 1. [Platforms](#platforms)
 1. [Install](#install)
    1. [Keeping machines in sync](#keeping-machines-in-sync)
-1. [Commands](#commands)
+1. [What to run when](#what-to-run-when)
+   1. [If something is broken](#if-something-is-broken)
+   1. [If you want newer versions](#if-you-want-newer-versions)
+   1. [If you want another default version](#if-you-want-another-default-version)
+   1. [If a commit, push or CI is blocked](#if-a-commit-push-or-ci-is-blocked)
+   1. [If you set up or sync a machine](#if-you-set-up-or-sync-a-machine)
+   1. [If the disk is full](#if-the-disk-is-full)
+   1. [If you manage tmux sessions](#if-you-manage-tmux-sessions)
+   1. [If you work on a branch in its own folder](#if-you-work-on-a-branch-in-its-own-folder)
+   1. [If you want Copilot on or off](#if-you-want-copilot-on-or-off)
+   1. [If you forget a command](#if-you-forget-a-command)
 1. [How it works](#how-it-works)
 1. [Pins and updates](#pins-and-updates)
 1. [Security audit and pre-push hook](#security-audit-and-pre-push-hook)
@@ -32,8 +42,9 @@ the machine, reports and applies updates, and scans for vulnerabilities.
 
 | Platform | Status |
 | --- | --- |
-| macOS arm64 | Supported and validated (the owner's machine) |
-| macOS x64, Fedora, Ubuntu | Supported, not validated: the lock covers these platforms and the package-manager code is unit-tested with stubs, but no real run has been done |
+| macOS arm64, Fedora x64 | Supported and validated on the owner's machines |
+| Ubuntu x64 | Supported; CI bootstraps a fresh container, as it does for Fedora |
+| macOS x64, Linux arm64 | Supported, not validated: the lock covers them, but no real run has been done |
 
 ## Install
 
@@ -91,23 +102,149 @@ the repository records, whichever machine made the change:
   repository never recorded is your work in progress and is left alone with
   a warning. `zzd doctor` reports each of these.
 
-## Commands
+## What to run when
 
-| Command | What it does |
-| --- | --- |
-| `zzd apply [--dry-run] [module...]` | Install and link whatever is missing; changes nothing that is already right |
-| `zzd doctor [--perf] [module...]` | Read-only health check; every problem prints a `fix:` command; exit 1 on errors |
-| `zzd update [module...]` | Read-only report of newer versions (mise tools, OS packages, oh-my-zsh, tmux plugins, Neovim plugins) |
-| `zzd upgrade [--yes] [--major] [--dry-run] [tool...]` | Pick newer mise versions (fzf, or all with `--yes`), re-lock, install, upgrade OS packages, run the audit |
-| `zzd use <tool> <version>` | Make a version the global default (first in its list), re-lock, install |
-| `zzd audit [--declared\|--installed\|--all] [--json]` | Audit every pinned and installed component for known vulnerabilities; fails closed (default `--all`) |
-| `zzd check-pins` | Fail on floating or unlocked pins and on global mise settings that would leak into other projects |
-| `zzd lint` | ShellCheck, `zsh -n` and lua-language-server |
-| `zzd <module>` | Same as `zzd apply <module>` |
-| `zzd neovim check-updates` | Interactive Neovim plugin pin updates |
+Find your situation, run the command. `[...]` is optional, `<...>` is yours to
+fill in, and a module is one of `packages`, `mise`, `tools`, `zsh`, `kitty`,
+`tmux`, `neovim` and `git`, applied in that order (`zzd/modules`).
 
-Modules, applied in this order: `packages`, `mise`, `zsh`, `kitty`, `tmux`,
-`neovim`, `git` (listed in `zzd/modules`).
+### If something is broken
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you do not know what is wrong | `zzd doctor [module...]` | Checks everything, changes nothing, and prints a `fix:` command for each problem; exits 1 on errors |
+| something is missing or not linked | `zzd apply [--dry-run] [module...]` | Installs and links what is missing; leaves alone what is already right |
+| only one module is broken | `zzd <module>` | Same as `zzd apply <module>` |
+| mise refuses every command | `zzd apply mise` | Installs the mise version the repository asks for |
+| you suspect a pin or the lock | `zzd check-pins` | Fails on a floating or unlocked pin, and on a global mise setting that would leak into other projects |
+| zsh starts slowly | `zzd doctor --perf` | Also measures the median zsh start-up time |
+
+### If you want newer versions
+
+The usual order is `zzd update`, `zzd upgrade`, `zzd apply`, `zzd clean`.
+Upgrades edit pins, so run the [checks](#if-a-commit-push-or-ci-is-blocked)
+and commit afterwards.
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you want to see what is outdated | `zzd update [module...]` | Reports newer mise tools, npm and Python tools, OS packages, oh-my-zsh, and tmux and Neovim plugins; changes nothing |
+| you want to upgrade | `zzd upgrade [--yes] [--major] [--dry-run]` | Upgrades the mise tools you pick (`--yes` takes all, `--major` crosses majors), the OS packages and the npm and Python lockfiles, then runs the audit |
+| you want to upgrade one mise tool | `zzd upgrade <tool...>` | Upgrades only the tools you name; nothing else |
+| you want newer Neovim plugins | `zzd neovim check-updates [filter...]`, then `:Lazy update` in Neovim | The first moves the pins you pick in `neovim/lua/plugins/`, the second installs them and updates `neovim/lazy-lock.json` |
+| the upgrade is done | `zzd apply` | Brings every module to the new pins |
+| the old versions are no longer needed | `zzd clean` | See [If the disk is full](#if-the-disk-is-full) |
+
+`zzd upgrade` does not cover these. Edit the pin, then run the command from the
+root of the clone:
+
+| Pin | Edit | Then run |
+| --- | --- | --- |
+| mise itself | `min_version` in `mise/mise.toml` | `zzd apply mise`, at once: no mise tool runs until it finishes |
+| jdtls, kotlin-lsp | version, URL and checksum in `mise/mise.toml` | `mise -C mise lock --global --platform "$(cat mise/zzd/platforms)" http:<tool>`, then `zzd apply mise` |
+| An npm tool, or pnpm after `zzd upgrade` moved it | its version, or `packageManager`, in `tools/npm/package.json` | `pnpm install --lockfile-only` in `tools/npm`, then `zzd apply tools` |
+| A Python tool | `tools/python/pyproject.toml` | `uv lock` in `tools/python`, then `zzd apply tools` |
+| oh-my-zsh | the commit in `zsh/zzd/pins` | `zzd apply zsh` |
+| TPM and tmux plugins | the commit in `tmux/zzd/pins` | `zzd apply tmux` |
+
+### If you want another default version
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you want it everywhere | `zzd use <tool> <version>` | Puts that version first in the tool's list, re-locks and installs it |
+| only one project needs it | nothing here | Set it in that project (`mise.toml`, `.nvmrc`, `go.mod`, ...) |
+
+### If a commit, push or CI is blocked
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| the audit blocks it | `zzd audit --declared --gate` | The audit the push runs; follow the `Action:` line of each finding that says `blocks push` |
+| you want to check this machine | `zzd audit --installed` | Audits what is installed here |
+| you want everything | `zzd audit [--all] [--json]` | Audits both; fails closed |
+| lint fails | `zzd lint` | ShellCheck, `zsh -n` and lua-language-server |
+| the tests fail | `zzd/tests/run [file...]` | Runs the bats suites |
+| you forced an npm dependency version | `node tools/zzd/smoke/overrides.mjs` and `node tools/zzd/smoke/lsp-smoke.mjs` | Proves the tools still work with it |
+
+### If you set up or sync a machine
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| it is new | `bootstrap.sh [--dir <path>] [--repo-url <url>] [module...]` | See [Install](#install) |
+| another machine changed the repository | `git pull`, then `zzd apply` | See [Keeping machines in sync](#keeping-machines-in-sync) |
+| `ai/` changed | `ai/sync-ai.sh <agent...>` (or `all`) | Regenerates the agent files; see [AI agents](#ai-agents) |
+| you want to check the agent files | `ai/sync-ai.sh --check all` | Exits 1 when they are out of date |
+| you want the agent files gone | `ai/sync-ai.sh --clean <agent...>` | Removes what the sync wrote |
+
+### If the disk is full
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you want to see what would go | `zzd clean --list` or `zzd clean --dry-run` | Shows the targets and sizes, or the commands; deletes nothing |
+| you want the space back | `zzd clean` | Uninstalls mise tool versions nothing selects, clears package and build caches, and deletes your files in `/tmp` older than 7 days |
+| that is not enough | `zzd clean --aggressive` | Also empties `~/.cache` and the caches that are slow to rebuild |
+
+After an upgrade, run `zzd apply` first. `zzd clean` keeps the old tool
+versions, with a warning, while the npm or Python tools still depend on them.
+Docker volumes are never touched: one is often the only copy of its data.
+
+### If you manage tmux sessions
+
+These act on the active pane of every window in every session.
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| the panes are cluttered | `zzd tmux clear` | Clears each shell waiting at its prompt; running programs and your own pane are left alone |
+| your shell config changed | `zzd tmux reload-shell` | Restarts the same shells |
+| you want Neovim closed everywhere | `zzd tmux quit-nvim` | Runs `:q!`, so unsaved changes are lost |
+| you are about to reboot | `zzd tmux backup` | Saves each window, its name and its directory; touches no pane |
+| you rebooted | `zzd tmux restore` | Recreates those windows |
+
+### If you work on a branch in its own folder
+
+For projects laid out as `<project>/<branch>/`, such as `~/Dev/acme/be/main`.
+Run these from anywhere inside the project.
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you start on a branch | `zzd tmux new-session <branch> [--from <branch>]` | Creates the folder, the branch and a tmux session, and switches to it |
+| you are done with it | `zzd tmux kill-session <branch> [--force]` | Removes the folder, the git worktree and the session; keeps the branch |
+| the branch is merged too | `zzd tmux kill-session <branch> --delete-branch [--force]` | Also deletes your local branch; the one on GitHub stays |
+| you want other windows or another main branch | `zzd tmux config --worktree` | Opens the settings in `$VISUAL` or `$EDITOR`, then checks them |
+
+- `feat/login` gets the folder `feat-login` and, under `~/Dev`, the session
+  `[acme][be] feat-login`.
+- A new branch starts from the newest `main` on GitHub (`master` if there is no
+  `main`), or from `--from`. A branch that exists is opened as it is.
+- The new folder has only what git tracks: install packages and create ignored
+  files yourself.
+- `kill-session` stops when there are uncommitted changes, unless you add
+  `--force`. Files git ignores are deleted with the folder, and programs still
+  running in the session are stopped.
+- `--delete-branch` stops before removing anything when the branch has commits
+  that are neither in `main` (squash merges count) nor on GitHub, unless you add
+  `--force`.
+
+The settings are per machine, in `~/.config/zzd/tmux-worktree.toml`. The first
+line applies to every project; a project overrides it:
+
+```toml
+windows = ["ai-agent", "code", "console"]
+
+[projects."~/Dev/acme/fe"]
+main_branch = "develop"
+windows = ["ai-agent", "code", "console", "storybook"]
+```
+
+### If you want Copilot on or off
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you want to know which it is | `zzd copilot` | Shows the setting; on by default |
+| you want it on | `zzd copilot enable` | Applies the next time Neovim starts |
+| you want it off | `zzd copilot disable` | Applies the next time Neovim starts |
+
+### If you forget a command
+
+`zzd help`
 
 ## How it works
 
@@ -176,8 +313,8 @@ Modules, applied in this order: `packages`, `mise`, `zsh`, `kitty`, `tmux`,
 stays Temurin 17. Two pins of one tool with the same major (python 3.14 and
 3.10) keep their own minor, and `0.x` versions keep their minor.
 `upgrade --major` crosses majors. Tools from the `http` backend (jdtls,
-kotlin-lsp) are reported, not checked: update their URL and checksum by hand.
-Each tool is set and locked on its own. If a new version cannot be locked for
+kotlin-lsp) are reported, not checked; what to edit by hand is listed under
+[If you want newer versions](#if-you-want-newer-versions). Each tool is set and locked on its own. If a new version cannot be locked for
 all four platforms, `upgrade` and `use` put that tool back in `mise.toml` and
 the lock, report an error, and keep the other upgrades.
 
@@ -187,10 +324,9 @@ version.
 
 For `tools/`, `update` reports newer versions of the listed tools, and
 `upgrade` re-resolves both locks to the newest dependency versions the
-tools' ranges and the overrides allow, then installs them. A tool's own
-version changes by hand: edit `package.json` and run
-`pnpm install --lockfile-only` in `tools/npm`, or edit `pyproject.toml` and
-run `uv lock` in `tools/python`, then `zzd apply tools`.
+tools' ranges and the overrides allow, then installs them; a tool's own
+version changes by hand. `apply tools` also reinstalls the Python tools when
+their venv was built with a Python other than the pinned one.
 
 ## Security audit and pre-push hook
 
@@ -214,7 +350,9 @@ run `uv lock` in `tools/python`, then `zzd apply tools`.
   Node.js, rubysec and .NET security feeds, endoflife.date, and dnf. Which
   sources apply to which component is declared in `zzd/audit/catalog.toml`;
   `python3 -E -s zzd/lib/audit catalog --verify` checks every catalog
-  entry against the live services.
+  entry against the live services. A library pinned to a commit but versioned
+  by commit time (LuaJIT reports `2.1.<timestamp>`) sets `commit_version`, so
+  NVD ranges are compared with the version it reports, not with the hash.
 - It fails closed. A component with no source is `NOT COVERED`, a source
   that cannot answer is `COULD NOT RUN`, and nothing is skipped silently.
   Exit 0 clean, 1 findings, uncovered components or leftovers, 2 usage,
@@ -370,11 +508,9 @@ decoding read.
 - oh-my-zsh is cloned and kept at the commit in `zsh/zzd/pins`.
 - `~/.profile.zsh` holds machine-local settings; `apply` adds
   `export ZAMBELZ_DEV_ENV_PATH="<repo>"` to it if missing.
-- Helper functions live in `zsh/helpers/*.zsh` (git, tmux sessions,
-  PostgreSQL backup/restore, disk cleanup) and are sourced by `.zshrc`.
-- `CODING_ASSISTANT` (used by Neovim's Copilot integration) defaults to
-  `copilot`; switch it with `use_copilot` / `use_windsurf` from
-  `zsh/helpers/utils.zsh`.
+- Helper functions for any project live in `zsh/helpers/*.zsh` and are sourced
+  by `.zshrc`: `git_clean_pull`, `pg_backup`, `pg_restore`,
+  `pg_force_drop_db`, `mermaid_export` and `claude-at`.
 
 ## Neovim
 
@@ -410,7 +546,10 @@ decoding read.
   and withdraw with `intellij-server --reset-eula`.
 - The vscode-gradle submodule stays at `3.15.0`: 3.16 and later only accept a
   named pipe, not stdio.
-- Plugin updates: `zzd neovim check-updates [filter]` compares every `tag`
+- Copilot: `zzd copilot enable` and `zzd copilot disable` save
+  `ENABLE_GH_COPILOT` in `~/.local/state/zzd/settings`, which Neovim reads at
+  start-up. The setting is per machine.
+- Plugin updates: `zzd neovim check-updates [filter...]` compares every `tag`
   or `commit` pin with its upstream through `git ls-remote`, then offers an
   fzf multi-select that rewrites only the chosen pins.
 

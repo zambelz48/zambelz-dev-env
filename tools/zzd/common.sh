@@ -20,11 +20,25 @@ _tools_stamp() {
   printf '%s/tools/%s.lock' "${ZZD_STATE_DIR:?}" "$1"
 }
 
+_tools_venv_uses_pinned_python() {
+  local python
+  python="$(zzd_tool python3)" || return 1
+  [ "$1/bin/python" -ef "$python" ]
+}
+
 _tools_installed() {
   local lock stamp
   lock="$(_tools_lock "$1")"
   stamp="$(_tools_stamp "$1")"
-  [ -d "$2" ] && cmp -s "$lock" "$stamp"
+
+  if [ ! -d "$2" ] || ! cmp -s "$lock" "$stamp"; then
+    return 1
+  fi
+
+  case "$1" in
+    python) _tools_venv_uses_pinned_python "$2" ;;
+    *) ;;
+  esac
 }
 
 _tools_record() {
@@ -136,8 +150,7 @@ _tools_install_npm() {
 
 _tools_install_python() {
   local dir="${ZZD_ROOT:?}/tools/python" output
-  if [ -x "$dir/.venv/bin/python" ] &&
-    _tools_installed python "$dir/.venv"; then
+  if _tools_installed python "$dir/.venv"; then
     zzd_ok "python tools installed from uv.lock"
     return 0
   fi
