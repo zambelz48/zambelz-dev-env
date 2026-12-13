@@ -24,6 +24,7 @@ the machine, reports and applies updates, and scans for vulnerabilities.
    1. [If you set up or sync a machine](#if-you-set-up-or-sync-a-machine)
    1. [If the disk is full](#if-the-disk-is-full)
    1. [If you manage tmux sessions](#if-you-manage-tmux-sessions)
+   1. [If you work on a branch in its own folder](#if-you-work-on-a-branch-in-its-own-folder)
    1. [If you want Copilot on or off](#if-you-want-copilot-on-or-off)
    1. [If you forget a command](#if-you-forget-a-command)
 1. [How it works](#how-it-works)
@@ -187,17 +188,47 @@ Docker volumes are never touched: one is often the only copy of its data.
 
 ### If you manage tmux sessions
 
-These act on the active pane of every window in every session. `clear` and
-`reload-shell` press Ctrl-C, which stops whatever runs there; they skip Neovim
-and the pane you run them from.
+These act on the active pane of every window in every session.
 
 | If... | Run | What it does |
 | --- | --- | --- |
-| the panes are cluttered | `zzd tmux clear` | Clears each shell |
-| your shell config changed | `zzd tmux reload-shell` | Restarts each shell |
+| the panes are cluttered | `zzd tmux clear` | Clears each shell waiting at its prompt; running programs and your own pane are left alone |
+| your shell config changed | `zzd tmux reload-shell` | Restarts the same shells |
 | you want Neovim closed everywhere | `zzd tmux quit-nvim` | Runs `:q!`, so unsaved changes are lost |
-| you are about to reboot | `zzd tmux backup` | Saves each window and its directory; touches no pane |
+| you are about to reboot | `zzd tmux backup` | Saves each window, its name and its directory; touches no pane |
 | you rebooted | `zzd tmux restore` | Recreates those windows |
+
+### If you work on a branch in its own folder
+
+For projects laid out as `<project>/<branch>/`, such as `~/Dev/acme/be/main`.
+Run these from anywhere inside the project.
+
+| If... | Run | What it does |
+| --- | --- | --- |
+| you start on a branch | `zzd tmux new-session <branch> [--from <branch>]` | Creates the folder, the branch and a tmux session, and switches to it |
+| you are done with it | `zzd tmux kill-session <branch> [--force]` | Removes the folder, the git worktree and the session; keeps the branch |
+| you want other windows or another main branch | `zzd tmux config --worktree` | Opens the settings in `$VISUAL` or `$EDITOR`, then checks them |
+
+- `feat/login` gets the folder `feat-login` and, under `~/Dev`, the session
+  `[acme][be] feat-login`.
+- A new branch starts from the newest `main` on GitHub (`master` if there is no
+  `main`), or from `--from`. A branch that exists is opened as it is.
+- The new folder has only what git tracks: install packages and create ignored
+  files yourself.
+- `kill-session` stops when there are uncommitted changes, unless you add
+  `--force`. Files git ignores are deleted with the folder, and programs still
+  running in the session are stopped.
+
+The settings are per machine, in `~/.config/zzd/tmux-worktree.toml`. The first
+line applies to every project; a project overrides it:
+
+```toml
+windows = ["ai-agent", "code", "console"]
+
+[projects."~/Dev/acme/fe"]
+main_branch = "develop"
+windows = ["ai-agent", "code", "console", "storybook"]
+```
 
 ### If you want Copilot on or off
 
