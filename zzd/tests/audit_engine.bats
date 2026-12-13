@@ -411,6 +411,31 @@ for f in nvd.commit_pinned(tool(), "cpe:2.3:a:o:r", "o/r", "f" * 40):
   [ "${lines[1]}" = "CVE-NOFIX  (cannot verify: the CVE names no fix commit in o/r)" ]
 }
 
+@test "a library versioned by commit time is matched by that version, and a failed lookup is could-not-run" {
+  printf '[nvim-bundled.jit]\ncpe = ["cpe:2.3:a:jit:jit"]\ncommit_version = "2.1.{timestamp}"\n' \
+    >"$BATS_TEST_TMPDIR/catalog.toml"
+
+  run engine_py '
+def record(id, end):
+    match = {"vulnerable": True, "criteria": "cpe:2.3:a:jit:jit:*:*:*:*:*:*:*:*", "versionEndIncluding": end}
+    return {"id": id, "configurations": [{"nodes": [{"operator": "OR", "cpeMatch": [match]}]}]}
+
+def missing(endpoint, paginate=False):
+    raise ghapi.GitHubError("HTTP 404")
+
+nvd._pages = lambda params: [record("CVE-OLD", "2.1.0"), record("CVE-CURRENT", "2.1.1774638290")]
+ghapi.json_get = lambda endpoint, paginate=False: {"commit": {"committer": {"date": "2026-03-27T19:04:50Z"}}}
+jit = tool("jit", "f" * 40, Kind.NVIM_BUNDLED, repo="o/jit")
+task = run.tasks_for([jit], engine.Result())[-1]
+print([(f.id, f.package) for f in run._guarded(task).findings])
+ghapi.json_get = missing
+print(run._guarded(task).message)
+'
+
+  [ "${lines[0]}" = "[('CVE-CURRENT', 'jit:jit@2.1.1774638290')]" ]
+  [ "${lines[1]}" = "GitHubError: HTTP 404" ]
+}
+
 @test "GitHub ranges read channel labels, product labels, run-together ranges and explicit ORs" {
   run engine_py '
 print(

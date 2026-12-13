@@ -214,7 +214,9 @@ run `uv lock` in `tools/python`, then `zzd apply tools`.
   Node.js, rubysec and .NET security feeds, endoflife.date, and dnf. Which
   sources apply to which component is declared in `zzd/audit/catalog.toml`;
   `python3 -E -s zzd/lib/audit catalog --verify` checks every catalog
-  entry against the live services.
+  entry against the live services. A library pinned to a commit but versioned
+  by commit time (LuaJIT reports `2.1.<timestamp>`) sets `commit_version`, so
+  NVD ranges are compared with the version it reports, not with the hash.
 - It fails closed. A component with no source is `NOT COVERED`, a source
   that cannot answer is `COULD NOT RUN`, and nothing is skipped silently.
   Exit 0 clean, 1 findings, uncovered components or leftovers, 2 usage,

@@ -359,6 +359,7 @@ cpe = ["cpe:2.3:a:libuv:libuv", "cpe:2.3:a:libuv_project:libuv"]
 
 [nvim-bundled.luajit]
 cpe = ["cpe:2.3:a:luajit:luajit"]
+commit_version = "2.1.{timestamp}"
 
 [nvim-bundled.lpeg]
 repo = "neovim/neovim"

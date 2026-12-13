@@ -200,6 +200,14 @@ class Engine:
             case other:
                 raise CatalogError(f"unknown advisory_version '{other}'")
 
+    def _cpe_version(self, params: dict) -> str:
+        template = params.get("commit_version")
+
+        if template is None:
+            return params["version"]
+
+        return template.format(timestamp=github.commit_timestamp(params["repo"], params["version"]))
+
     def handle(self, task: Task) -> Outcome:
         component, params = task.component, task.source.params
 
@@ -221,7 +229,7 @@ class Engine:
                 found = github.check_version(component, params["repo"], version, params.get("product"))
                 return Outcome(findings=found)
             case "nvd":
-                return Outcome(findings=nvd.analysed(component, params["cpe"], params["version"]))
+                return Outcome(findings=nvd.analysed(component, params["cpe"], self._cpe_version(params)))
             case "nvd-commit":
                 return Outcome(findings=nvd.commit_pinned(component, params["cpe"], params["repo"], params["commit"]))
             case "cna":

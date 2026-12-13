@@ -27,6 +27,7 @@ KNOWN_KEYS = {
     "feeds",
     "eol",
     "version_pattern",
+    "commit_version",
     "shipped_by",
 }
 CATALOG_KINDS = {Kind.MISE_TOOL, Kind.MISE, Kind.NVIM_PLUGIN, Kind.OHMYZSH, Kind.NVIM_BUNDLED, Kind.OS_PACKAGE}
@@ -191,9 +192,13 @@ def _entry_sources(entry: dict, component: Component) -> list[Source]:
     if sources and entry.get("advisory_product"):
         sources[0].params["product"] = entry["advisory_product"]
     tag = _tag(entry, version)
+    versioned = {"version": version}
+
+    if entry.get("commit_version"):
+        versioned |= {"commit_version": entry["commit_version"], "repo": component.locator["repo"]}
 
     for cpe in entry.get("cpe", []):
-        sources.append(Source("nvd", {"cpe": cpe, "version": version}))
+        sources.append(Source("nvd", {"cpe": cpe, **versioned}))
 
     if entry.get("cna"):
         sources.append(Source("cna", {"specs": entry["cna"], "version": version}))
