@@ -57,7 +57,12 @@ usage: zzd <command> [args]
   zzd neovim check-updates [filter...]
                                 interactive neovim plugin pin updates
   zzd tmux <clear|reload-shell|quit-nvim|backup|restore>
-                                act on the panes of every tmux session
+                                act on the windows of every tmux session
+  zzd tmux new-session <branch> [--from <branch>]
+                                create a git worktree and its tmux session
+  zzd tmux kill-session <branch> [--force]
+                                remove that worktree and session
+  zzd tmux config --worktree    edit the settings of those two commands
 EOF
 }
 
@@ -185,6 +190,10 @@ case "$command" in
         need_mise
         remove_owned_log
         exec bash "$ZZD_ROOT/neovim/scripts/apply_plugin_updates.sh" "$@"
+        ;;
+      tmux:new-session | tmux:kill-session | tmux:config)
+        remove_owned_log
+        exec bash "$ZZD_ROOT/tmux/scripts/worktree.sh" "$@"
         ;;
       tmux:?*)
         remove_owned_log
