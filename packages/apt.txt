@@ -4,6 +4,7 @@ curl
 tar
 xz-utils
 unzip
+procps	ps
 build-essential
 # mise builds ruby with ruby-build, which needs these.
 zlib1g-dev

@@ -12,6 +12,13 @@ require_server() {
   fi
 }
 
+require_ps() {
+  if ! command -v ps >/dev/null 2>&1; then
+    printf 'ERROR: ps is not installed\n  fix: zzd apply packages\n' >&2
+    exit 1
+  fi
+}
+
 is_nvim() {
   [ "$1" = "nvim" ]
 }
@@ -72,6 +79,7 @@ send_to_panes() {
 
 clear_panes() {
   local panes
+  require_ps
   require_server
   panes="$(idle_panes)"
   send_to_panes "$panes" C-c Enter C-l
@@ -79,6 +87,7 @@ clear_panes() {
 
 reload_shell() {
   local panes shell
+  require_ps
   require_server
   panes="$(idle_panes)"
   shell="$(tmux show-options -gv default-shell)"
@@ -156,6 +165,7 @@ restore_window() {
 
 restore_sessions() {
   local line window path name count=0 failed=0
+  require_ps
 
   if [ ! -f "$backup_file" ]; then
     printf 'ERROR: no backup at %s\n  fix: zzd tmux backup\n' \

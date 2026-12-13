@@ -124,6 +124,19 @@ window_names() {
   [ "$(first_window_program)" = "cat" ]
 }
 
+@test "commands that look for idle shells stop when ps is missing" {
+  start_server
+  "$ZZD" tmux backup
+  zzd_hide_command ps
+
+  for action in clear reload-shell restore; do
+    run "$ZZD" tmux "$action"
+    [ "$status" -eq 1 ]
+    zzd_contains "$output" "ERROR: ps is not installed" \
+      "fix: zzd apply packages"
+  done
+}
+
 @test "quit-nvim closes neovim and types nothing into other panes" {
   start_server_with_nvim
   run "$ZZD" tmux quit-nvim
