@@ -240,8 +240,93 @@ EOF
   [ -d "$PROJECT/feat-login" ]
 }
 
+has_branch() {
+  git -C "$PROJECT/main" show-ref --verify --quiet "refs/heads/$1"
+}
+
+commit_file() {
+  printf '%s\n' "$2" >"$1/$2.txt"
+  git -C "$1" add -A
+  git -C "$1" commit -q -m "$2"
+}
+
+@test "--delete-branch stops before removing anything when commits would be lost" {
+  "$ZZD" tmux new-session feat/login
+  commit_file "$PROJECT/feat-login" unpushed
+  run "$ZZD" tmux kill-session feat/login --delete-branch
+  [ "$status" -eq 1 ]
+  zzd_contains "$output" "unpushed" \
+    "ERROR: branch feat/login has commits that are only on this machine"
+  [ -d "$PROJECT/feat-login" ]
+  has_branch feat/login
+  tmux has-session -t "=$SESSION"
+
+  run "$ZZD" tmux kill-session feat/login --delete-branch --force
+  [ "$status" -eq 0 ]
+  zzd_contains "$output" "OK: deleted branch feat/login"
+  [ ! -e "$PROJECT/feat-login" ]
+  ! has_branch feat/login || false
+}
+
+@test "--delete-branch deletes a branch that is pushed, and leaves github alone" {
+  "$ZZD" tmux new-session feat/login
+  commit_file "$PROJECT/feat-login" pushed
+  git push -q origin feat/login 2>/dev/null
+  run "$ZZD" tmux kill-session feat/login --delete-branch
+  [ "$status" -eq 0 ]
+  zzd_contains "$output" "OK: deleted branch feat/login"
+  ! has_branch feat/login || false
+  git -C "$GITHUB" show-ref --verify --quiet refs/heads/feat/login
+}
+
+@test "--delete-branch recognises a squash merge after github deleted the branch" {
+  "$ZZD" tmux new-session feat/login
+  commit_file "$PROJECT/feat-login" one
+  commit_file "$PROJECT/feat-login" two
+  git push -q origin feat/login 2>/dev/null
+  git clone -q "$GITHUB" "$BATS_TEST_TMPDIR/merger"
+  git -C "$BATS_TEST_TMPDIR/merger" merge -q --squash origin/feat/login >/dev/null
+  git -C "$BATS_TEST_TMPDIR/merger" commit -q -m "squashed"
+  commit_file "$BATS_TEST_TMPDIR/merger" later
+  git -C "$BATS_TEST_TMPDIR/merger" push -q origin main 2>/dev/null
+  git -C "$GITHUB" update-ref -d refs/heads/feat/login
+
+  run "$ZZD" tmux kill-session feat/login --delete-branch
+  [ "$status" -eq 0 ]
+  ! has_branch feat/login || false
+}
+
+@test "--delete-branch does not trust a github branch that is gone" {
+  "$ZZD" tmux new-session feat/login
+  commit_file "$PROJECT/feat-login" abandoned
+  git push -q origin feat/login 2>/dev/null
+  git -C "$GITHUB" update-ref -d refs/heads/feat/login
+  run "$ZZD" tmux kill-session feat/login --delete-branch
+  [ "$status" -eq 1 ]
+  has_branch feat/login
+  [ -d "$PROJECT/feat-login" ]
+}
+
+@test "--delete-branch works after an earlier kill-session, and not on another branch" {
+  "$ZZD" tmux new-session feat/login
+  "$ZZD" tmux kill-session feat/login
+  has_branch feat/login
+  run "$ZZD" tmux kill-session feat/login --delete-branch
+  [ "$status" -eq 0 ]
+  ! has_branch feat/login || false
+
+  "$ZZD" tmux new-session feat/login
+  git -C "$PROJECT/feat-login" checkout -q -b hotfix
+  run "$ZZD" tmux kill-session feat/login --delete-branch --force
+  [ "$status" -eq 1 ]
+  zzd_contains "$output" "is on branch hotfix"
+  has_branch hotfix
+  has_branch feat/login
+  [ -d "$PROJECT/feat-login" ]
+}
+
 @test "kill-session never removes main, and reports an unknown name" {
-  run "$ZZD" tmux kill-session main --force
+  run "$ZZD" tmux kill-session main --force --delete-branch
   [ "$status" -eq 1 ]
   zzd_contains "$output" "is the main folder; it is never removed"
   [ -d "$PROJECT/main" ]

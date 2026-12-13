@@ -60,7 +60,7 @@ usage: zzd <command> [args]
                                 act on the windows of every tmux session
   zzd tmux new-session <branch> [--from <branch>]
                                 create a git worktree and its tmux session
-  zzd tmux kill-session <branch> [--force]
+  zzd tmux kill-session <branch> [--delete-branch] [--force]
                                 remove that worktree and session
   zzd tmux config --worktree    edit the settings of those two commands
 EOF

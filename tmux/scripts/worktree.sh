@@ -26,7 +26,7 @@ die() {
 usage() {
   cat >&2 <<'EOF'
 usage: zzd tmux new-session <branch> [--from <branch>]
-       zzd tmux kill-session <branch> [--force]
+       zzd tmux kill-session <branch> [--delete-branch] [--force]
        zzd tmux config --worktree
 EOF
   exit 2
@@ -221,7 +221,7 @@ fetch_origin() {
   fi
 
   if ! repo_git fetch --quiet origin; then
-    die "could not fetch from GitHub; nothing was created" \
+    die "could not fetch from GitHub; nothing was changed" \
       "check your connection, then run this again"
   fi
 }
@@ -413,8 +413,62 @@ leave_session() {
     tmux switch-client -n 2>/dev/null
 }
 
+is_in_main() {
+  local branch_ref="$1" main_ref="$2" merged main_tree
+
+  if is_ancestor "$branch_ref" "$main_ref"; then
+    return 0
+  fi
+
+  merged="$(repo_git merge-tree --write-tree "$main_ref" "$branch_ref" \
+    2>/dev/null)" || return 1
+  main_tree="$(repo_git rev-parse "$main_ref^{tree}")" || return 1
+  [ "$merged" = "$main_tree" ]
+}
+
+is_on_github() {
+  local answer
+  answer="$(repo_git ls-remote origin "refs/heads/$1" 2>/dev/null)" || return 1
+  [ -n "$answer" ] && is_ancestor "refs/heads/$1" "${answer%%[[:space:]]*}"
+}
+
+stop_if_branch_would_be_lost() {
+  local branch="$1" main_ref="refs/remotes/origin/$main_branch"
+  fetch_origin
+
+  if ! has_ref "$main_ref"; then
+    main_ref="refs/heads/$main_branch"
+  fi
+
+  if is_in_main "refs/heads/$branch" "$main_ref" || is_on_github "$branch"; then
+    return 0
+  fi
+
+  repo_git log --oneline "refs/heads/$branch" --not "$main_ref" >&2
+  die "branch $branch has commits that are only on this machine; nothing was removed" \
+    "push or merge them, or add --force to delete them"
+}
+
+branch_to_delete() {
+  local requested="$1" target="$2" current folder
+  current="$(branch_at "$target")"
+
+  if [ -n "$current" ]; then
+    folder="$(folder_name "$current")"
+
+    if [ "$folder" != "${target##*/}" ]; then
+      die "$target is on branch $current; nothing was removed" \
+        "run it without --delete-branch, then delete the branch you mean"
+    fi
+
+    printf '%s' "$current"
+  elif has_ref "refs/heads/$requested"; then
+    printf '%s' "$requested"
+  fi
+}
+
 remove_worktree() {
-  local target="$1" force="$2" branch flags=()
+  local target="$1" force="$2" flags=()
 
   if [ "$force" -eq 1 ]; then
     flags=(--force)
@@ -422,22 +476,19 @@ remove_worktree() {
     stop_if_work_would_be_lost "$target"
   fi
 
-  branch="$(branch_at "$target")"
   repo_git worktree remove ${flags[@]+"${flags[@]}"} "$target" ||
     die "git could not remove $target"
   zzd_ok "removed $target"
-
-  if [ -n "$branch" ]; then
-    zzd_info "branch $branch was kept"
-  fi
 }
 
 kill_session() {
-  local branch="" force=0 target session arg found=0
+  local branch="" force=0 delete_branch=0 target session arg kept doomed=""
+  local found=0
 
   for arg in "$@"; do
     case "$arg" in
       --force) force=1 ;;
+      --delete-branch) delete_branch=1 ;;
       -*) usage ;;
       *)
         if [ -n "$branch" ]; then
@@ -467,8 +518,27 @@ kill_session() {
     forget_deleted_folder "$target"
   fi
 
+  if [ "$delete_branch" -eq 1 ]; then
+    doomed="$(branch_to_delete "$branch" "$target")" || exit 1
+  fi
+
+  if [ -n "$doomed" ] && [ "$force" -eq 0 ]; then
+    stop_if_branch_would_be_lost "$doomed"
+  fi
+
   if is_worktree "$target"; then
+    kept="$(branch_at "$target")"
     remove_worktree "$target" "$force"
+
+    if [ -n "$kept" ] && [ -z "$doomed" ]; then
+      zzd_info "branch $kept was kept"
+    fi
+  fi
+
+  if [ -n "$doomed" ]; then
+    repo_git branch -q -D "$doomed" || die "git could not delete branch $doomed"
+    zzd_ok "deleted branch $doomed"
+    found=1
   fi
 
   if has_session "$session"; then

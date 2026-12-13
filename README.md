@@ -207,6 +207,7 @@ Run these from anywhere inside the project.
 | --- | --- | --- |
 | you start on a branch | `zzd tmux new-session <branch> [--from <branch>]` | Creates the folder, the branch and a tmux session, and switches to it |
 | you are done with it | `zzd tmux kill-session <branch> [--force]` | Removes the folder, the git worktree and the session; keeps the branch |
+| the branch is merged too | `zzd tmux kill-session <branch> --delete-branch [--force]` | Also deletes your local branch; the one on GitHub stays |
 | you want other windows or another main branch | `zzd tmux config --worktree` | Opens the settings in `$VISUAL` or `$EDITOR`, then checks them |
 
 - `feat/login` gets the folder `feat-login` and, under `~/Dev`, the session
@@ -218,6 +219,9 @@ Run these from anywhere inside the project.
 - `kill-session` stops when there are uncommitted changes, unless you add
   `--force`. Files git ignores are deleted with the folder, and programs still
   running in the session are stopped.
+- `--delete-branch` stops before removing anything when the branch has commits
+  that are neither in `main` (squash merges count) nor on GitHub, unless you add
+  `--force`.
 
 The settings are per machine, in `~/.config/zzd/tmux-worktree.toml`. The first
 line applies to every project; a project overrides it:
