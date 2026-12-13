@@ -48,7 +48,7 @@ window_names() {
   [ "$status" -eq 0 ]
   zzd_contains "$output" "OK: saved 2 windows to $BACKUP"
   [ "$(cat "$BACKUP")" = \
-    "$(printf '[0] Root:0=%s\t\n[0] Root:3=%s\tconsole' "$ONE" "$TWO")" ]
+    "$(printf '[0] Root:0=%s\n[0] Root:3=%s/./console' "$ONE" "$TWO")" ]
 
   tmux kill-server
   run "$ZZD" tmux restore
@@ -56,6 +56,22 @@ window_names() {
   zzd_contains "$output" "OK: restored 2 windows"
   zzd_wait_for "$expected" windows
   [ "$(window_names)" = "$(printf '0=\n3=console')" ]
+}
+
+@test "backup and restore keep names without a utf-8 locale and in the root folder" {
+  export LC_ALL=C
+  start_server
+  tmux new-window -d -t "=[0] Root:4" -n top -c / "exec sh"
+  zzd_wait_for "$(printf '[0] Root:0=%s\n[0] Root:3=%s\n[0] Root:4=/' \
+    "$ONE" "$TWO")" windows
+  "$ZZD" tmux backup
+  tmux kill-server
+
+  run "$ZZD" tmux restore
+  [ "$status" -eq 0 ]
+  [ "$(window_names)" = "$(printf '0=\n3=console\n4=top')" ]
+  zzd_wait_for "$(printf '[0] Root:0=%s\n[0] Root:3=%s\n[0] Root:4=/' \
+    "$ONE" "$TWO")" windows
 }
 
 @test "restore reads a backup without names and moves idle windows" {

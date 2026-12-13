@@ -3,7 +3,7 @@ set -u
 
 backup_file="$HOME/.tmux/.tmp/backup_tmux_sessions"
 own_pane="${TMUX_PANE:-}"
-tab=$'\t'
+name_separator="/./"
 
 require_server() {
   if ! tmux list-sessions >/dev/null 2>&1; then
@@ -100,7 +100,7 @@ backup_sessions() {
   local windows count
   require_server
   windows="$(tmux list-windows -a -F "#{session_name}:#{window_index}=\
-#{pane_current_path}$tab#{?automatic-rename,,#{window_name}}")"
+#{pane_current_path}#{?automatic-rename,,$name_separator#{window_name}}")"
   count="$(grep -c '' <<<"$windows")"
 
   mkdir -p "${backup_file%/*}"
@@ -169,9 +169,9 @@ restore_sessions() {
     name=""
 
     case "$path" in
-      *"$tab"*)
-        name="${path#*"$tab"}"
-        path="${path%%"$tab"*}"
+      *"$name_separator"*)
+        name="${path#*"$name_separator"}"
+        path="${path%%"$name_separator"*}"
         ;;
       *) ;;
     esac
