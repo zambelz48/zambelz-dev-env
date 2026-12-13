@@ -2,8 +2,7 @@ local utils = require('utils')
 
 local lualine_x_content = function()
   local content = {}
-  local coding_assistant = utils.coding_assistant()
-  if coding_assistant == 'copilot' then
+  if utils.copilot_enabled() then
     local copilot_status_line = function()
       return {
         'copilot',

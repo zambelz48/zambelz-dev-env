@@ -51,9 +51,6 @@ export LESS_TERMCAP_se=$'\e[0m'         # reset reverse video
 export LESS_TERMCAP_ue=$'\e[0m'         # reset underline
 export GROFF_NO_SGR=1                   # for konsole
 
-# Coding assistant options ("copilot" or "windsurf")
-export CODING_ASSISTANT="copilot"
-
 case "$KERNEL_NAME" in
 
   Linux*)
@@ -95,8 +92,6 @@ source "$ZAMBELZ_HELPER_PATH/pg_tools.zsh"
 # Helper functions
 source "$ZAMBELZ_HELPER_PATH/utils.zsh"
 source "$ZAMBELZ_HELPER_PATH/git.zsh"
-source "$ZAMBELZ_HELPER_PATH/tmux.zsh"
-source "$ZAMBELZ_HELPER_PATH/reclaim-disk.zsh"
 source "$ZAMBELZ_HELPER_PATH/claude-at.zsh"
 
 # Dracula themes syntax highlighting

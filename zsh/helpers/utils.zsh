@@ -15,20 +15,3 @@ mermaid_export() {
 
   mmdc -i "$file" -o "$output" -s 6
 }
-
-# Measure zsh startup time
-measure_zsh_time() {
-  for i in $(seq 1 10); do
-    /usr/bin/time $SHELL -i -c exit;
-  done
-}
-
-# Use copilot in neovim
-use_copilot() {
-    export CODING_ASSISTANT="copilot"
-}
-
-# Use windsurf in neovim
-use_windsurf() {
-    export CODING_ASSISTANT="windsurf"
-}

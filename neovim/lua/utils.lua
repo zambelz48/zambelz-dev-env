@@ -16,13 +16,18 @@ function Mod.tnoremap_buf(lhs, rhs, opts)
   vim.api.nvim_buf_set_keymap(0, 't', lhs, rhs, options)
 end
 
-function Mod.coding_assistant()
-  local assistant = os.getenv('CODING_ASSISTANT')
-  if assistant == nil then
-    return 'copilot'
+function Mod.copilot_enabled()
+  local state_dir = os.getenv('ZZD_STATE_DIR')
+    or vim.fs.normalize('~/.local/state/zzd')
+  local settings = io.open(state_dir .. '/settings')
+  if settings == nil then
+    return true
   end
 
-  return assistant
+  local content = settings:read('*a')
+  settings:close()
+
+  return content:find('ENABLE_GH_COPILOT=0', 1, true) == nil
 end
 
 -- Repo's neovim/ dir, resolved through the ~/.config/nvim/init.lua symlink.
