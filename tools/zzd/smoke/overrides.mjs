@@ -71,6 +71,17 @@ const checks = [
     return Either.isRight(decode({ schema: 'schema.prisma' }))
       && Either.isLeft(decode({ schema: 1 }));
   }],
+  ['vscode-markdown-languageservice: css-what', () => {
+    const { parse } = requireFrom('vscode-markdown-languageservice@',
+      'vscode-markdown-languageservice')('node-html-parser');
+    const root = parse(
+      '<p id="a"><a href="x.md">x</a><img src="y.png"></p><a name="b">b</a>');
+    const links = root.querySelectorAll('p > a[href], img[src]');
+
+    return links.length === 2
+      && root.querySelector('a[name="b"]').text === 'b'
+      && root.querySelector('a:not([href])').text === 'b';
+  }],
 ];
 
 let failed = 0;
