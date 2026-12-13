@@ -53,6 +53,12 @@ write_lock() {
 # `lock` copies $LOCK_FILE unless the locked tool is listed in $FAIL_LOCK.
 fake_mise() {
   zzd_stub_script mise <<EOF
+if [ -n "\${PYTHON_WAITS_FOR_INSTALL:-}" ] && [ "\${@: -1}" = python3 ] &&
+  grep -q '^# lock-v2' "$ZZD_ROOT/mise/mise.lock" &&
+  ! grep -q 'install --locked' "$BATS_TEST_TMPDIR/calls/mise"; then
+  exit 1
+fi
+
 case "\$*" in
 $(zzd_mise_which_branch)
   "latest node@24") echo 24.12.0 ;;
@@ -86,6 +92,19 @@ EOF
     "-C $ZZD_ROOT/mise lock --global --platform $platforms node"
   zzd_contains "$output" "CHANGED: node 24.11.0 -> 24.12.0" \
     "CHANGED: go 1.26.4 -> 1.26.10"
+}
+
+@test "upgrade keeps its python when the new pin is not installed yet" {
+  PYTHON_WAITS_FOR_INSTALL=1 run zzd_upgrade --yes
+  [ "$status" -eq 0 ]
+  zzd_contains "$output" "CHANGED: node 24.11.0 -> 24.12.0" \
+    "CHANGED: go 1.26.4 -> 1.26.10"
+}
+
+@test "use keeps its python when the new pin is not installed yet" {
+  PYTHON_WAITS_FOR_INSTALL=1 run zzd_use node 22.12.0
+  [ "$status" -eq 0 ]
+  zzd_contains "$output" "CHANGED: node 22.12.0 is the global default"
 }
 
 @test "a tool that cannot be locked is put back and the others upgrade" {

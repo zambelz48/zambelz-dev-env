@@ -1,7 +1,14 @@
 # shellcheck shell=bash
 
+_zzd_keep_current_python() {
+  if ! _ZZD_PYTHON="$(zzd_python -c 'import sys; print(sys.executable)')"; then
+    zzd_error "python3 is not installed by mise" "zzd apply mise"
+    return 1
+  fi
+}
+
 _zzd_versions() {
-  zzd_python "${ZZD_ROOT:?}/zzd/lib/versions.py" "$@"
+  "${_ZZD_PYTHON:?}" "${ZZD_ROOT:?}/zzd/lib/versions.py" "$@"
 }
 
 _zzd_mise_save() {
@@ -153,6 +160,8 @@ zzd_upgrade() {
         ;;
     esac
   done
+
+  _zzd_keep_current_python || return 1
   zzd_github_token
   candidates="$(_zzd_versions "${args[@]}")" || {
     zzd_error "could not check mise versions"
@@ -190,6 +199,8 @@ zzd_use() {
     zzd_error "usage: zzd use <tool> <version>"
     return 2
   fi
+
+  _zzd_keep_current_python || return 1
   snapshot="$(_zzd_mise_snapshot)"
   _zzd_mise_guard "$snapshot"
   zzd_github_token
